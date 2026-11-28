@@ -1,0 +1,141 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>HDIMS</title>
+<style>
+:root{--bg:#eef3f6;--cd:#fff;--tx:#1d2b33;--p:#1565c0;--bd:#d5dde2;--g:#2e9e5b;--a:#e6a100;--r:#d64545;padding-top:env(safe-area-inset-top,0px);box-sizing:border-box;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#12181c;--cd:#1d262b;--tx:#e6edf0;--bd:#33414a;color-scheme:dark}}
+body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:var(--tx)}
+header{background:var(--p);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
+main{padding:14px 14px 90px;max-width:700px;margin:auto}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--cd);border-top:1px solid var(--bd);display:flex;padding-bottom:env(safe-area-inset-bottom,0px)}
+nav a{flex:1;text-align:center;padding:11px 2px;font-size:13px;cursor:pointer}nav a.on{color:var(--p);font-weight:bold;border-top:3px solid var(--p)}
+.card{background:var(--cd);border-radius:10px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px #0002}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.stats .card{text-align:center;margin:0}.stats b{font-size:22px;display:block;color:var(--p)}
+.bar{background:var(--bd);height:10px;border-radius:5px;overflow:hidden;margin:4px 0 10px}.bar i{display:block;height:100%}
+input,select,textarea{width:100%;box-sizing:border-box;padding:10px;margin:5px 0;font-size:15px;border:1px solid var(--bd);border-radius:6px;background:var(--cd);color:var(--tx)}
+button{background:var(--p);color:#fff;border:0;padding:9px 14px;border-radius:6px;font-size:14px;cursor:pointer}button.s{padding:5px 10px;font-size:12px}
+.login{max-width:380px;margin:40px auto;padding:0 16px}.demo{padding:7px 0;border-bottom:1px solid var(--bd);font-size:13px;cursor:pointer}
+.err{color:var(--r)}.tag{font-size:11px;padding:2px 7px;border-radius:9px;background:var(--bd)}.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+header{background:linear-gradient(90deg,#1565c0,#7b1fa2)}
+.hero{display:flex;gap:16px;align-items:center;background:linear-gradient(135deg,#1565c0,#7b1fa2 70%,#e91e63);color:#fff;border-radius:14px;padding:16px;margin-bottom:12px}
+.hero h2{margin:4px 0}.hero a{color:#ffe;cursor:pointer;text-decoration:underline;font-size:12px}
+.donut{width:84px;height:84px;border-radius:50%;display:grid;place-items:center}.donut div{width:62px;height:62px;border-radius:50%;background:#1b1f4b;display:grid;place-items:center;font-weight:bold}
+.live{background:#e53935;font-size:11px;padding:2px 8px;border-radius:9px;animation:pl 1.2s infinite}@keyframes pl{50%{opacity:.4}}
+.chips{display:flex;gap:8px;overflow-x:auto;margin-bottom:12px;padding-bottom:4px}.chip{white-space:nowrap;padding:7px 13px;border-radius:18px;background:var(--cd);border:2px solid var(--c,#1565c0);cursor:pointer;font-size:13px}.chip.on{background:var(--c,#1565c0);color:#fff}
+.sg{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:12px}.scard{color:#fff;border-radius:12px;padding:14px;text-align:center;transition:transform .2s}.scard:hover{transform:scale(1.04)}.scard span{font-size:28px;display:block}.scard b{font-size:24px}.scard small{display:block}
+.cols2{display:flex;align-items:flex-end;gap:12px;height:170px;overflow-x:auto;padding-top:10px}.colm{text-align:center;min-width:64px;cursor:pointer}.cb{color:#fff;font-size:12px;font-weight:bold;padding-top:3px;border-radius:8px 8px 0 0;animation:gr .7s;transition:filter .2s}.colm:hover .cb{filter:brightness(1.2)}@keyframes gr{from{height:0!important}}
+.stats .card{color:#fff}.stats .card:nth-child(1){background:linear-gradient(135deg,#1e88e5,#42a5f5)}.stats .card:nth-child(2){background:linear-gradient(135deg,#8e24aa,#ba68c8)}.stats .card:nth-child(3){background:linear-gradient(135deg,#fb8c00,#ffb74d)}.stats b{color:#fff}
+.toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:#263238;color:#fff;padding:10px 18px;border-radius:20px;z-index:20}
+.login h1{background:linear-gradient(90deg,#1565c0,#e91e63);-webkit-background-clip:text;background-clip:text;color:transparent}
+nav a{font-size:12px}.lock{font-size:12px;opacity:.7;margin-top:14px}
+.card{animation:fi .4s}@keyframes fi{from{opacity:0;transform:translateY(8px)}}
+</style></head><body><div id="app"></div>
+<script src="firebase-config.js"></script>
+<script>
+var CFG=window.FIREBASE_CONFIG,FB=!!CFG,fs,au,me=null,tab='home',msg='',iv=null,byId={};
+var S={units:[],schemes:[],records:[],interventions:[],users:[],audit:[]},MONTH=new Date().toISOString().slice(0,7),LV=['','Country','State','District','Block'];
+function $(h){document.getElementById('app').innerHTML=h}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+// ---------- sample data: 4 level hierarchy ----------
+function seed(){var u=[{id:'in',name:'India',level:1,parent:''}];
+ [['mh','Maharashtra',['Pune','Nagpur']],['ka','Karnataka',['Mysuru','Belagavi']]].forEach(function(s){u.push({id:s[0],name:s[1],level:2,parent:'in'});
+  s[2].forEach(function(d,i){var did=s[0]+i;u.push({id:did,name:d,level:3,parent:s[0]});
+   ['North','South'].forEach(function(b){u.push({id:did+b[0],name:d+' '+b+' Block',level:4,parent:did})})})});
+ var sc=[{id:'ab',name:'Ayushman Bharat',target:200},{id:'js',name:'Janani Suraksha',target:120},{id:'im',name:'Immunization Drive',target:300}],r=[],k=0;
+ u.filter(function(x){return x.level==4}).forEach(function(b){sc.forEach(function(s){k++;r.push({id:'r'+k,unit:b.id,scheme:s.id,month:MONTH,count:Math.round(s.target*(((k*37)%75)+25)/100),by:'seed',at:Date.now()})})});
+ return{units:u,schemes:sc,records:r}}
+// ---------- data layer (Firestore or localStorage) ----------
+function ls(c){try{return JSON.parse(localStorage.getItem('hdims_'+c))||[]}catch(e){return[]}}
+function sv(c,a){try{localStorage.setItem('hdims_'+c,JSON.stringify(a))}catch(e){}}
+function loadJs(u){return new Promise(function(ok){var s=document.createElement('script');s.src=u;s.onload=ok;document.head.appendChild(s)})}
+var db={
+ init:async function(){if(FB){var b='https://www.gstatic.com/firebasejs/10.12.2/firebase-';await loadJs(b+'app-compat.js');await loadJs(b+'firestore-compat.js');await loadJs(b+'auth-compat.js');firebase.initializeApp(CFG);fs=firebase.firestore();au=firebase.auth()}
+  else if(!ls('units').length){var d=seed();['units','schemes','records'].forEach(function(c){sv(c,d[c])})}},
+ watch:function(c){var f=function(a){S[c]=a;byId={};S.units.forEach(function(x){byId[x.id]=x});render()};
+  if(FB)fs.collection(c).onSnapshot(function(s){f(s.docs.map(function(d){return Object.assign({id:d.id},d.data())}))});
+  else{f(ls(c));window.addEventListener('hdims',function(){f(ls(c))});window.addEventListener('storage',function(){f(ls(c))})}},
+ add:function(c,o){if(FB)return fs.collection(c).add(o);o.id=c+Date.now();var a=ls(c);a.push(o);sv(c,a);window.dispatchEvent(new Event('hdims'))},
+ del:function(c,id){if(FB)return fs.collection(c).doc(id).delete();sv(c,ls(c).filter(function(x){return x.id!=id}));window.dispatchEvent(new Event('hdims'))},
+ upd:function(c,id,o){if(FB)return fs.collection(c).doc(id).update(o);var a=ls(c);a.forEach(function(x){if(x.id==id)Object.assign(x,o)});sv(c,a);window.dispatchEvent(new Event('hdims'))}};
+// ---------- security: hashed passwords, lockout, idle timeout, audit ----------
+function hx(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0')}).join('')}
+function newSalt(){return hx(crypto.getRandomValues(new Uint8Array(16)))}
+async function hashPw(pw,salt){var e=new TextEncoder(),k=await crypto.subtle.importKey('raw',e.encode(pw),'PBKDF2',false,['deriveBits']);return hx(await crypto.subtle.deriveBits({name:'PBKDF2',salt:e.encode(salt),iterations:100000,hash:'SHA-256'},k,256))}
+function strong(p){return p.length>=8&&/[A-Za-z]/.test(p)&&/[0-9]/.test(p)}
+function lock(){try{return JSON.parse(localStorage.getItem('hdims_lock'))||{n:0,until:0}}catch(e){return{n:0,until:0}}}
+function setLock(o){try{localStorage.setItem('hdims_lock',JSON.stringify(o))}catch(e){}}
+function logA(a){if(me)db.add('audit',{who:me.name+' ('+me.role+')',action:a,at:Date.now()})}
+var idle;function bump(){clearTimeout(idle);if(me)idle=setTimeout(function(){logout('Session expired after 10 minutes of inactivity')},600000)}
+['click','keydown','touchstart'].forEach(function(e){document.addEventListener(e,bump)});
+async function doLogin(){var e=g('em').trim().toLowerCase(),p=g('pw'),lk=lock(),ok=false;msg='';
+ if(Date.now()<lk.until){msg='Too many attempts. Try again in '+Math.ceil((lk.until-Date.now())/1000)+'s';return render()}
+ try{if(FB){var c=await au.signInWithEmailAndPassword(e,p),d=await fs.collection('users').doc(c.user.uid).get();if(!d.exists)throw 1;me=d.data()}
+  else{var u=ls('users').find(function(x){return x.email==e});if(!u||await hashPw(p,u.salt)!=u.hash)throw 1;me={id:u.id,name:u.name,email:u.email,role:u.role,unit:u.unit}}ok=true}catch(x){}
+ if(!ok){lk.n++;if(lk.n>=5){lk.until=Date.now()+30000;lk.n=0}setLock(lk);msg='Invalid email or password';return render()}
+ setLock({n:0,until:0});tab='home';vu='';var cs=['units','schemes','records','interventions'];if(me.role=='super')cs.push('users','audit');cs.forEach(db.watch);logA('Logged in');bump()}
+async function doSetup(){var n=g('sn').trim(),e=g('em').trim().toLowerCase(),p=g('pw');
+ if(!n||!/^\S+@\S+\.\S+$/.test(e)){msg='Enter your name and a valid email';return render()}
+ if(!strong(p)){msg='Password needs 8+ characters with letters and digits';return render()}
+ if(p!=g('pw2')){msg='Passwords do not match';return render()}
+ var s=newSalt();db.add('users',{name:n,email:e,role:'super',unit:'in',salt:s,hash:await hashPw(p,s)});msg='Super Admin created. Please login.';render()}
+function logout(m){try{sessionStorage.setItem('hdims_msg',m||'')}catch(x){}if(FB&&au)au.signOut().then(function(){location.reload()});else location.reload()}
+function g(i){return document.getElementById(i).value}
+// ---------- hierarchy + performance helpers ----------
+function under(id,root){while(id){if(id==root)return true;id=byId[id]&&byId[id].parent}return false}
+function ach(unit,scheme){var bl=S.units.filter(function(u){return u.level==4&&under(u.id,unit)}).map(function(u){return u.id}),t=0,c=0;
+ S.schemes.forEach(function(s){if(!scheme||s.id==scheme)t+=s.target*bl.length});
+ S.records.forEach(function(r){if(r.month==MONTH&&bl.indexOf(r.unit)>=0&&(!scheme||r.scheme==scheme))c+=r.count});return t?Math.round(c*100/t):0}
+function col(p){return p<50?'var(--r)':p<75?'var(--a)':'var(--g)'}
+function bar(l,p){return'<div class="row"><span>'+esc(l)+'</span><b>'+p+'%</b></div><div class="bar"><i style="width:'+Math.min(p,100)+'%;background:'+col(p)+'"></i></div>'}
+function nm(id){return byId[id]?byId[id].name:id}function sn(id){var s=S.schemes.find(function(x){return x.id==id});return s?s.name:id}
+// ---------- screens ----------
+var vu='',sf='',SC={ab:'#1e88e5',js:'#e91e63',im:'#43a047'},SI={ab:'🏥',js:'🤱',im:'💉'},LC=['','#6a1b9a','#1565c0','#00897b','#ef6c00'];
+function scc(i){return SC[i]||'#8e44ad'}function si(i){return SI[i]||'💊'}
+function toast(t){var d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(function(){d.remove()},2200)}
+function crumbs(){var a=[],id=vu;while(id){a.unshift(id);if(id==me.unit)break;id=byId[id]&&byId[id].parent}return a.map(function(i){return'<a onclick="vu=\''+i+'\';render()">'+esc(nm(i))+'</a>'}).join(' › ')}
+function home(){if(!vu||!byId[vu])vu=me.unit;var kids=S.units.filter(function(u){return u.parent==vu}),h='',p=ach(vu,sf),sc=S.schemes.filter(function(s){return!sf||s.id==sf});
+ h+='<div class="hero"><div class="donut" style="background:conic-gradient('+col(p)+' '+Math.min(p,100)*3.6+'deg,#ffffff33 0)"><div>'+p+'%</div></div><div><small>'+crumbs()+'</small><h2>'+esc(nm(vu))+'</h2><span class="live">● LIVE</span> '+MONTH+'</div></div>';
+ h+='<div class="chips"><span class="chip'+(sf?'':' on')+'" onclick="sf=\'\';render()">All schemes</span>'+S.schemes.map(function(s){return'<span class="chip'+(sf==s.id?' on':'')+'" style="--c:'+scc(s.id)+'" onclick="sf=\''+s.id+'\';render()">'+si(s.id)+' '+esc(s.name)+'</span>'}).join('')+'</div>';
+ h+='<div class="stats"><div class="card"><b>'+S.records.filter(function(r){return r.month==MONTH&&under(r.unit,vu)}).length+'</b>Reports</div><div class="card"><b>'+S.units.filter(function(u){return u.level==4&&under(u.id,vu)}).length+'</b>Blocks</div><div class="card"><b>'+sc.length+'</b>Schemes</div></div>';
+ h+='<div class="sg">'+sc.map(function(s){var c=scc(s.id);return'<div class="scard" style="background:linear-gradient(135deg,'+c+','+c+'bb)"><span>'+si(s.id)+'</span><b>'+ach(vu,s.id)+'%</b><small>'+esc(s.name)+'</small></div>'}).join('')+'</div>';
+ if(kids.length)h+='<div class="card"><h3>'+LV[kids[0].level]+'s in '+esc(nm(vu))+'</h3><small>'+(kids[0].level<4?'Tap a bar to drill down':'Block-level performance')+'</small><div class="cols2">'+kids.map(function(k){var q=ach(k.id,sf);return'<div class="colm" onclick="'+(k.level<4?'vu=\''+k.id+'\';render()':'')+'"><div class="cb" style="height:'+Math.max(Math.min(q,100)*1.1,18)+'px;background:'+col(q)+'">'+q+'%</div><small>'+esc(k.name.replace(' Block',''))+'</small></div>'}).join('')+'</div></div>';
+ if(me.role=='super'&&!S.units.length&&FB)h+='<div class="card"><button onclick="loadSample()">Load sample hierarchy</button></div>';
+ if(me.role=='super'){var al=[];S.units.filter(function(u){return u.level==4}).forEach(function(u){S.schemes.forEach(function(s){var q=ach(u.id,s.id);if(q<50)al.push([u.id,s.id,q])})});
+  h+='<div class="card"><h3>⚠️ Needs attention ('+al.length+')</h3>'+(al.slice(0,6).map(function(a){return'<div class="row" style="margin:8px 0"><span>'+esc(nm(a[0]))+'<br><small>'+si(a[1])+' '+esc(sn(a[1]))+' - '+a[2]+'%</small></span><button class="s" onclick="iv=[\''+a[0]+'\',\''+a[1]+'\'];render()">Intervene</button></div>'}).join('')||'All units on track ✅')+'</div>';
+  if(iv)h+='<div class="card"><h3>Policy intervention</h3><p>'+esc(nm(iv[0]))+' - '+esc(sn(iv[1]))+'</p><textarea id="nt" placeholder="Instruction / action for the unit"></textarea><button onclick="sendIv()">Send</button> <button class="s" onclick="iv=null;render()">Cancel</button></div>'}
+ return h}
+function submit(){return'<div class="card"><h3>Submit monthly data</h3><p>'+esc(nm(me.unit))+' - '+MONTH+'</p>'+(msg?'<p>'+msg+'</p>':'')+'<select id="sc">'+S.schemes.map(function(s){return'<option value="'+s.id+'">'+esc(s.name)+' (target '+s.target+')</option>'}).join('')+'</select><input id="ct" type="number" min="0" placeholder="Beneficiaries covered"><button onclick="sendRec()">Submit</button></div>'}
+function tree(){var h='<div class="card"><div class="row"><h3>Administrative hierarchy</h3><button class="s" onclick="exportCsv()">⬇ Export CSV</button></div>';
+ S.units.filter(function(u){return under(u.id,me.unit)}).sort(function(a,b){return a.level-b.level}).forEach(function(u){h+='<div class="row" style="padding:6px 0 6px '+(u.level-1)*14+'px;border-left:4px solid '+LC[u.level]+';margin:3px 0;padding-left:'+(u.level-1)*14+'px"><span>'+esc(u.name)+' <span class="tag">'+LV[u.level]+'</span></span><b>'+ach(u.id)+'%</b></div>'});return h+'</div>'}
+function intv(){var l=S.interventions.filter(function(i){return under(i.unit,me.unit)||under(me.unit,i.unit)}).sort(function(a,b){return b.at-a.at});
+ return'<h3>Interventions</h3>'+(l.map(function(i){return'<div class="card"><div class="row"><b>'+esc(nm(i.unit))+'</b><span class="tag">'+i.status+'</span></div><small>'+esc(sn(i.scheme))+'</small><p>'+esc(i.note)+'</p>'+(me.role!='super'&&i.status=='Open'&&under(me.unit,i.unit)?'<button class="s" onclick="ack(\''+i.id+'\')">Acknowledge</button>':'')+'</div>'}).join('')||'<p>No interventions yet.</p>')}
+function hasUsers(){return ls('users').length>0}
+function loginView(){var setup=!FB&&!hasUsers(),ok=window.crypto&&crypto.subtle;
+ $('<div class="login"><h1>🏥 HDIMS</h1><p>Health Data Information & Management System</p>'+(ok?'':'<p class="err">Secure context required: open over https or localhost.</p>')+(msg?'<p class="'+(msg.indexOf('created')>0?'':'err')+'">'+esc(msg)+'</p>':'')+
+ (setup?'<div class="card"><h3>First-time setup</h3><small>Create the Super Admin account. No default passwords are shipped.</small><input id="sn" placeholder="Full name"><input id="em" placeholder="Email"><input id="pw" type="password" placeholder="Password (8+, letters and digits)"><input id="pw2" type="password" placeholder="Confirm password"><button onclick="doSetup()">Create Super Admin</button></div>'
+ :'<input id="em" placeholder="Email" autocomplete="username"><input id="pw" type="password" placeholder="Password" autocomplete="current-password" onkeydown="if(event.key==\'Enter\')doLogin()"><button onclick="doLogin()">Login</button>')+
+ '<div class="lock">🔒 Authorised health officials only. Passwords are salted and hashed, accounts lock for 30s after 5 failed attempts, and sessions expire after 10 minutes of inactivity.</div></div>')}
+function unitOpts(lv){return S.units.filter(function(u){return u.level==lv}).map(function(u){return'<option value="'+u.id+'">'+esc(u.name)+'</option>'}).join('')}
+function fillUnits(){var lv={state:2,district:3,block:4}[g('ur')];document.getElementById('uu').innerHTML=unitOpts(lv)}
+function usersView(){var rl={super:'Super Admin',state:'State',district:'District',block:'Block'},h='<h3>User management</h3>';
+ h+=FB?'<div class="card"><small>Create the login in Firebase Authentication, then add a matching users/{uid} document with name, role and unit.</small></div>':'<div class="card"><h3>Add officer</h3>'+(msg?'<p>'+esc(msg)+'</p>':'')+'<input id="un" placeholder="Full name"><input id="ue" placeholder="Email"><input id="up" type="password" placeholder="Temporary password (8+, letters and digits)"><select id="ur" onchange="fillUnits()"><option value="block">Block officer</option><option value="district">District officer</option><option value="state">State officer</option></select><select id="uu">'+unitOpts(4)+'</select><button onclick="addUser()">Create account</button></div>';
+ return h+'<div class="card"><h3>Accounts ('+S.users.length+')</h3>'+S.users.map(function(u){return'<div class="row" style="margin:8px 0"><span>'+esc(u.name)+' <span class="tag">'+rl[u.role]+'</span><br><small>'+esc(u.email)+' - '+esc(nm(u.unit))+'</small></span>'+(!FB&&u.email!=me.email?'<button class="s" style="background:var(--r)" onclick="delUser(\''+u.id+'\')">Remove</button>':'')+'</div>'}).join('')+'</div>'}
+function auditView(){return'<h3>Audit log</h3><div class="card">'+(S.audit.slice().sort(function(a,b){return b.at-a.at}).slice(0,40).map(function(a){return'<div style="margin:7px 0;font-size:13px"><b>'+esc(a.who)+'</b> - '+esc(a.action)+'<br><small>'+new Date(a.at).toLocaleString()+'</small></div>'}).join('')||'No activity yet.')+'</div>'}
+function render(){if(!me)return loginView();var t=[['home','📊 Home'],['submit','✍️ Submit'],['tree','🌳 Units'],['intv','🔔 Alerts'],['users','👥 Users'],['audit','📜 Audit']].filter(function(x){return(x[0]!='submit'||me.role=='block')&&((x[0]!='users'&&x[0]!='audit')||me.role=='super')});
+ if(!t.some(function(x){return x[0]==tab}))tab='home';var v={home:home,submit:submit,tree:tree,intv:intv,users:usersView,audit:auditView}[tab]();
+ $('<header><b>🏥 HDIMS</b><span>'+esc(me.name)+' <span class="tag" style="color:#222">'+me.role+'</span> <button class="s" onclick="logout()">Logout</button></span></header><main>'+v+'</main><nav>'+t.map(function(x){return'<a class="'+(x[0]==tab?'on':'')+'" onclick="tab=\''+x[0]+'\';msg=\'\';render()">'+x[1]+'</a>'}).join('')+'</nav>')}
+// ---------- actions (role checked again before every write) ----------
+async function addUser(){if(me.role!='super'||FB)return;var n=g('un').trim(),e=g('ue').trim().toLowerCase(),p=g('up'),r=g('ur'),u=g('uu');
+ if(!n||!/^\S+@\S+\.\S+$/.test(e)){msg='Enter a name and valid email';return render()}
+ if(!strong(p)){msg='Password needs 8+ characters with letters and digits';return render()}
+ if(S.users.some(function(x){return x.email==e})){msg='Email already exists';return render()}
+ var s=newSalt();db.add('users',{name:n,email:e,role:r,unit:u,salt:s,hash:await hashPw(p,s)});logA('Created '+r+' account '+e);msg='Account created';toast('Officer account created ✅');render()}
+function delUser(id){if(me.role!='super'||FB)return;db.del('users',id);logA('Removed an account');toast('Account removed')}
+function sendIv(){if(me.role!='super')return;var n=g('nt').trim().slice(0,300);if(!n)return;db.add('interventions',{unit:iv[0],scheme:iv[1],note:n,status:'Open',by:me.name,at:Date.now()});logA('Intervention for '+nm(iv[0])+' ('+sn(iv[1])+')');iv=null;toast('Intervention sent ✅');render()}
+function ack(id){db.upd('interventions',id,{status:'Acknowledged'});logA('Acknowledged an intervention');toast('Acknowledged')}
+function sendRec(){if(me.role!='block')return;var c=parseInt(g('ct'));if(!(c>=0&&c<=100000)){msg='Enter a valid number';return render()}
+ db.add('records',{unit:me.unit,scheme:g('sc'),month:MONTH,count:c,by:me.name,at:Date.now()});logA('Submitted '+sn(g('sc'))+': '+c);msg='';toast('Saved! Dashboards update live 🚀');render()}
+function exportCsv(){var rows=['Unit,Scheme,Month,Count'];S.records.filter(function(r){return under(r.unit,me.unit)}).forEach(function(r){rows.push([nm(r.unit),sn(r.scheme),r.month,r.count].map(function(x){return'"'+String(x).replace(/"/g,'""')+'"'}).join(','))});
+ var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.join('\n')],{type:'text/csv'}));a.download='hdims-report-'+MONTH+'.csv';a.click();logA('Exported CSV report')}
+function loadSample(){var d=seed();['units','schemes','records'].forEach(function(c){d[c].forEach(function(o){var id=o.id,x=Object.assign({},o);delete x.id;fs.collection(c).doc(id).set(x)})})}
+db.init().then(function(){try{msg=sessionStorage.getItem('hdims_msg')||'';sessionStorage.removeItem('hdims_msg')}catch(e){}render()});
+</script></body></html>
